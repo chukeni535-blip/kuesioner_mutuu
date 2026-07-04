@@ -1,0 +1,60 @@
+USE kuesioner_mutu;
+
+-- Tambah beberapa dosen dummy dulu (biar variatif)
+INSERT INTO dosen (nama, prodi)
+SELECT CONCAT('Dosen Dummy ', n), IF(n % 2 = 0, 'Teknik Informatika', 'Sistem Informasi')
+FROM (
+  SELECT (a.n + b.n * 10 + c.n * 100) + 1 AS n
+  FROM (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+        UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) a
+  CROSS JOIN (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+        UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) b
+  CROSS JOIN (SELECT 0 n UNION SELECT 1) c
+) seq
+LIMIT 20;
+
+-- Seed responses: 5000 baris dummy untuk template_id = 1
+INSERT INTO responses (template_id, dosen_id, respondent_token, jawaban)
+SELECT 
+  1,
+  (SELECT id FROM dosen ORDER BY RAND() LIMIT 1),
+  UUID(),
+  JSON_OBJECT('q1', FLOOR(1 + RAND()*4), 'q2', FLOOR(1 + RAND()*4), 'q3', FLOOR(1 + RAND()*4))
+FROM (
+  SELECT a.n + b.n*10 + c.n*100 + d.n*1000 AS n
+  FROM (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+        UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) a
+  CROSS JOIN (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+        UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) b
+  CROSS JOIN (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+        UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) c
+  CROSS JOIN (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4) d
+) seq;
+
+-- Seed submission_tracker: 5000 baris dummy, termasuk NIM yang bakal dicari
+INSERT INTO submission_tracker (nim_hash, template_id, sudah_isi)
+SELECT SHA2(CONCAT('240050', LPAD(n, 4, '0')), 256), 2, TRUE
+FROM (
+  SELECT a.n + b.n*10 + c.n*100 + d.n*1000 AS n
+  FROM (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+        UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) a
+  CROSS JOIN (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+        UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) b
+  CROSS JOIN (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+        UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) c
+  CROSS JOIN (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4) d
+) seq;
+
+-- Pastikan NIM 2400504020 ada di submission_tracker (biar query bisa nemu barisnya)
+INSERT INTO submission_tracker (nim_hash, template_id, sudah_isi)
+VALUES (SHA2('2400504020', 256), 2, TRUE);
+
+-- Seed dosen_rating_summary: satu baris per dosen untuk template_id = 1
+INSERT INTO dosen_rating_summary (dosen_id, template_id, semester, total_respons, total_skor)
+SELECT id, 1, 'Genap-2026', FLOOR(50 + RAND()*200), FLOOR(150 + RAND()*800)
+FROM dosen;
+
+SELECT 
+  (SELECT COUNT(*) FROM responses) AS total_responses,
+  (SELECT COUNT(*) FROM submission_tracker) AS total_submission,
+  (SELECT COUNT(*) FROM dosen_rating_summary) AS total_summary;

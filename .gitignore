@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.venv/
+
+# Environment
+.env
+
+# Logs
+logs/
+*.log
+
+# Build
+dist/
+build/
+coverage/
+
+# Cache
+.cache/
+
+# OS
+.DS_Store
+Thumbs.db
